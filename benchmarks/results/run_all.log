@@ -113,3 +113,6 @@
 [drill           ] sf10   local          F5_csv_fullscan                warm=39.2711s cold=None err=0 4 rows; first=['A', 'F', 14804077.0, 566065727797.0]
 [drill           ] sf10   local          F7_parquet_join_q3             warm=13.0227s cold=None err=0 10 rows; first=[4791171.0, 440715.0, 793497600000.0, 0.0]
 [drill           ] sf10   local          F8_parquet_highcard_groupby    warm=47.5798s cold=None err=0 1 rows; first=[902443.0, 799730211.0]
+[drill           ] sf10   local          F9_parquet_sort_window         warm=281.571s cold=None err=0 1 rows; first=[59986.0, 104094.0]
+[duckdb] users=  1 qps= 17.952 p50=0.051 p95=0.102 fail=0.0 cpu=191.5 rss=555.3MB
+[duckdb] users=  5 qps= 18.117 p50=0.293 p95=0.518 fail=0.0 cpu=200.2 rss=691.3MB
