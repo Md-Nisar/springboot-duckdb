@@ -46,6 +46,7 @@ UC2 is conditional for two reasons. No verified public reference exists for Duck
 | R8 | Dashboards and alerts: p95 per query class, queue depth, 429 rate, RSS vs limit, OOM kills, spill bytes | Operate against the SLA |
 | R9 | Load test with replayed production queries ([06 §5](06-sizing.md#5-what-to-measure-before-final-sizing)) | TPC-H is not our workload |
 | R10 | Federation through **read replicas**, with per-database connection limits | DuckDB parallel scans open several connections per query |
+| R11 | **Attach MySQL/PostgreSQL through DuckDB secrets** (`CREATE SECRET (TYPE postgres, …)` + `ATTACH '' AS pg (TYPE postgres, SECRET …)`), not a connection string with the password in it | Found in review: `duckdb_databases().path` returns the full ATTACH string, password included. The POC now denies `duckdb_databases()` in the SQL guard, but a denylist is a second line of defence, not the fix |
 
 ### 2.3 Recommended
 

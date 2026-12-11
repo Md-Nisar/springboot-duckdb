@@ -28,9 +28,9 @@ The comparison is for **our deployment model**: Drill and Presto/Trino each run 
 
 **DuckDB is better on every axis we measured.**
 
-- **Speed.** Without caching (cold runs), DuckDB is 35–146× faster on Parquet and 4.5× faster on CSV/JSON at SF1. At SF10 (~10 GB), the warm ratio is 18–87× on Parquet and 3.3× on CSV [POC].
+- **Speed.** Without caching (cold runs), DuckDB is 35–146× faster on Parquet and 4.5–4.7× faster on CSV/JSON at SF1. At SF10 (~10 GB), the warm ratio is 18–87× on Parquet and 3.3× on CSV [POC].
 - **Concurrency.** It holds ~30× Drill's throughput, with no failures at 100 users [POC].
-- **Memory.** It uses less memory: 0.4–1.0 GB peak at SF1 vs 1.5–2.3 GB for Drill [POC].
+- **Memory.** It uses less memory: 0.4–1.6 GB peak at SF1 vs 1.5–2.3 GB for Drill on the same query [POC].
 - **Correctness.** It is correct where Drill is not (§6.1 of the results). Drill's DECIMAL defects affect financial sums silently, and its per-row WARN logging filled 11 GB of disk in 2 minutes [POC].
 - **Maintenance.** Drill has had no release for ~18 months [DOC], so these defects are unlikely to be fixed upstream.
 

@@ -49,7 +49,10 @@ public record DuckDbProperties(
         @DefaultValue("true") boolean sandbox,
         @DefaultValue({}) List<String> allowedDirectories,
         @DefaultValue({"postgres_execute", "mysql_execute", "getenv", "duckdb_secrets", "which_secret",
-                "read_blob", "read_text", "query", "query_table", "duckdb_settings", "current_setting"})
+                "read_blob", "read_text", "query", "query_table", "duckdb_settings", "current_setting",
+                // duckdb_databases().path holds ATTACH connection strings, including passwords; the others
+                // would show other callers' files, queries or resources in a shared instance
+                "duckdb_databases", "duckdb_external_file_cache", "duckdb_logs", "duckdb_external_resources"})
         List<String> deniedFunctions,
         @DefaultValue("8") @Min(1) int maxConcurrentQueries,
         @DefaultValue("64") @Min(0) int queueCapacity,

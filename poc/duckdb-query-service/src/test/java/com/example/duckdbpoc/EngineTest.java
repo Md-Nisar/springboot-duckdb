@@ -89,7 +89,8 @@ class EngineTest {
     @Test
     void rejectsDeniedFunctions() {
         for (String sql : List.of("SELECT * FROM postgres_execute('pg', 'DROP TABLE t')",
-                "SELECT * FROM query('SELECT 42')", "SELECT getenv('HOME')", "SELECT * FROM duckdb_secrets()")) {
+                "SELECT * FROM query('SELECT 42')", "SELECT getenv('HOME')", "SELECT * FROM duckdb_secrets()",
+                "SELECT path FROM duckdb_databases()", "SELECT * FROM duckdb_external_file_cache()")) {
             assertThatThrownBy(() -> queries.execute(sql, null, 10)).as(sql).isInstanceOf(SqlNotAllowedException.class);
         }
     }

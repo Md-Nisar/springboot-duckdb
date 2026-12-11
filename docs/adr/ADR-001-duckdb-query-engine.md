@@ -69,7 +69,7 @@ Query classes that fail the gate stay on Trino. They are reviewed again for rewr
 
 | Alternative | Why not chosen |
 |---|---|
-| Keep Drill and Trino | Drill: correctness defects, ~30–100× slower, unmaintained. Trino: slower and heavier here, and a separate server and metastore |
+| Keep Drill and Trino | Drill: correctness defects, 3.3–146× slower (most Parquet queries 20–90×), unmaintained. Trino: slower and heavier here, and a separate server and metastore |
 | Trino for both use cases | Needs a metastore for raw S3 files; slower and heavier than DuckDB on the measured patterns |
 | DuckDB embedded in the application (Option A) | Shared failure domain and memory with business logic |
 | DuckDB Quack server mode (Option B2) | New in 2.0, and binding beyond localhost is documented as for testing only |
