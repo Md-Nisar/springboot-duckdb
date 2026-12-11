@@ -189,3 +189,4 @@ Filesystem      Size  Used Avail Use% Mounted on
 [trino           ] sf1    rdbms          R8_cross_pg_my                 warm=0.5877s cold=2.2956 err=0 25 rows; first=[0.0, 5265.0, 807549738.0]
 [trino           ] sf1    rdbms          R9_cross_s3_pg_my_q3           warm=1.7919s cold=6.8983 err=0 10 rows; first=[2456423.0, 406181.0, '1995-03-05', 0.0]
 [duckdb] users=  1 qps=  8.111 p50=0.085 p95=0.267 fail=0.0 cpu=59.5 rss=415.5MB
+[duckdb] users=  5 qps= 20.218 p50=0.211 p95=0.553 fail=0.0 cpu=82.1 rss=488.3MB
