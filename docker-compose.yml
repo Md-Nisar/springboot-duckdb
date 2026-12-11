@@ -134,6 +134,7 @@ services:
     ports: ["8047:8047"]
     volumes:
       - ./datasets/data:/data/tpch:ro
+      - ./docker/drill/logback.xml:/opt/drill/conf/logback.xml:ro   # silences per-row DECIMAL WARN flood
 
 volumes:
   duckdb-spill:
