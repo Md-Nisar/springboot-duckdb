@@ -1,0 +1,15 @@
+# Air-gapped / CI variant: packages artifacts built on the host by ./build.sh
+#   target/duckdb-query-service-0.1.0.jar  (mvn package)
+#   target/duckdb-extensions/              (docker/InstallExtensions.java)
+FROM eclipse-temurin:25-jre
+RUN groupadd -r app && useradd -r -g app -d /app app && mkdir -p /app /tmp/duckdb-spill && chown -R app:app /app /tmp/duckdb-spill
+WORKDIR /app
+COPY target/duckdb-extensions /opt/duckdb/extensions
+COPY target/duckdb-query-service-0.1.0.jar /app/app.jar
+USER app
+ENV DUCKDB_EXTENSION_DIR=/opt/duckdb/extensions \
+    DUCKDB_ALLOW_EXTENSION_INSTALL=false \
+    DUCKDB_TEMP_DIR=/tmp/duckdb-spill \
+    JAVA_OPTS="-XX:MaxRAMPercentage=25 -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "exec java --enable-native-access=ALL-UNNAMED $JAVA_OPTS -jar /app/app.jar"]
