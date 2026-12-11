@@ -1,0 +1,109 @@
+server:
+  port: 8080
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 200          # HTTP threads only wait on the query pool; DuckDB work runs on duckdb-query-* threads
+
+spring:
+  application:
+    name: duckdb-query-service
+  # Virtual threads are deliberately NOT enabled for request handling here: DuckDB calls are JNI calls,
+  # which pin virtual-thread carriers. Queries run on a bounded platform-thread pool (QueryExecutionService).
+  threads:
+    virtual:
+      enabled: false
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+duckdb:
+  url: "jdbc:duckdb:"                      # private in-memory instance owned by this JVM
+  threads: ${DUCKDB_THREADS:4}
+  memory-limit: ${DUCKDB_MEMORY_LIMIT:4GB}  # native memory, outside -Xmx
+  temp-directory: ${DUCKDB_TEMP_DIR:/tmp/duckdb-spill}
+  max-temp-directory-size: ${DUCKDB_MAX_TEMP:20GB}
+  extension-directory: ${DUCKDB_EXTENSION_DIR:}
+  allow-extension-install: ${DUCKDB_ALLOW_EXTENSION_INSTALL:true}
+  extensions: [httpfs, mysql, postgres, json, parquet]
+  sandbox: ${DUCKDB_SANDBOX:true}
+  allowed-directories:
+    - ${DATA_ROOT:/data/tpch}/
+    - s3://tpch/
+    - https://ookla-open-data.s3.us-west-2.amazonaws.com/
+    # httpfs must read the CA bundle to verify TLS; without this, HTTPS/S3-over-TLS fails when sandboxed
+    - /etc/ssl/certs/
+  max-concurrent-queries: ${DUCKDB_MAX_CONCURRENT:8}
+  queue-capacity: ${DUCKDB_QUEUE_CAPACITY:200}
+  default-timeout: ${DUCKDB_DEFAULT_TIMEOUT:300s}
+  max-timeout: 900s
+  default-max-rows: 10000
+  hard-max-rows: 100000
+  settings:
+    parquet_metadata_cache: "true"        # reuse parquet footers across queries
+    enable_http_metadata_cache: "true"    # reuse HEAD/listing results for remote files
+    preserve_insertion_order: "false"     # lower memory for large scans; ORDER BY still honoured
+  s3:
+    - name: minio
+      enabled: ${MINIO_ENABLED:true}
+      provider: config
+      key-id: ${MINIO_ACCESS_KEY:minioadmin}
+      secret: ${MINIO_SECRET_KEY:minioadmin}
+      region: us-east-1
+      endpoint: ${MINIO_ENDPOINT:localhost:9000}
+      url-style: path
+      use-ssl: false
+      scope: s3://tpch
+    - name: aws
+      # Private AWS buckets: AWS SDK credential chain (env vars, ~/.aws, EC2/ECS instance role, EKS IRSA).
+      enabled: ${AWS_S3_ENABLED:false}
+      provider: credential_chain
+      region: ${AWS_REGION:us-east-1}
+      scope: ${AWS_S3_SCOPE:s3://your-bucket}
+  attach:
+    - name: pg
+      enabled: ${PG_ENABLED:true}
+      type: postgres
+      connection: "host=${PG_HOST:localhost} port=${PG_PORT:5432} dbname=tpch user=${PG_USER:duck_reader} password=${PG_PASSWORD:duck_reader}"
+      read-only: true
+    - name: my
+      enabled: ${MYSQL_ENABLED:true}
+      type: mysql
+      connection: "host=${MYSQL_HOST:localhost} port=${MYSQL_PORT:3306} user=${MYSQL_USER:duck_reader} password=${MYSQL_PASSWORD:duck_reader}"
+      read-only: true
+  variables:
+    local: ${DATA_ROOT:/data/tpch}
+    s3: s3://tpch
+    sf: sf1
+    src: s3
+
+direct:
+  timeout: 300s
+  max-rows: 100000
+  targets:
+    postgres:
+      jdbc-url: jdbc:postgresql://${PG_HOST:localhost}:${PG_PORT:5432}/tpch
+      username: ${PG_USER:duck_reader}
+      password: ${PG_PASSWORD:duck_reader}
+      pool-size: 16
+    mysql:
+      jdbc-url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/sf1?useCursorFetch=true&defaultFetchSize=10000
+      username: ${MYSQL_USER:duck_reader}
+      password: ${MYSQL_PASSWORD:duck_reader}
+      pool-size: 16

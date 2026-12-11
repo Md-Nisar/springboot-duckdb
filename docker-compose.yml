@@ -1,0 +1,143 @@
+# DuckDB vs Drill vs Trino POC environment.
+#
+#   docker compose up -d                     # core: MinIO, PostgreSQL, MySQL, duckdb-query-service
+#   docker compose --profile compare up -d   # + Apache Drill and Trino for the comparison benchmarks
+#
+# Datasets must exist first: python3 datasets/generate.py --sf 0.1 1 [10]
+# Engine containers get identical CPU/memory limits (ENGINE_CPUS / ENGINE_MEM) for fair comparison.
+
+x-engine-limits: &engine-limits
+  cpus: ${ENGINE_CPUS:-2}
+  mem_limit: ${ENGINE_MEM:-6g}
+
+services:
+  minio:
+    # The upstream minio/minio image is no longer published on Docker Hub / Quay (2025). This is a
+    # community build of the same AGPL MinIO server. Any S3-compatible store works (replace freely).
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
+    command: server /minio-data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/minio-data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live || exit 1"]
+      interval: 5s
+      retries: 30
+
+  minio-init:
+    image: ${MC_IMAGE:-pgsty/mc:latest}
+    depends_on:
+      minio: { condition: service_healthy }
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - ./datasets/data:/data/tpch:ro
+      - ./docker/minio/init.sh:/init.sh:ro
+    entrypoint: ["/bin/sh", "/init.sh"]
+    restart: "no"
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      TPCH_SCALES: ${TPCH_DB_SCALES:-sf0_1 sf1}
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_connections=300",
+              "-c", "max_parallel_workers_per_gather=2", "-c", "work_mem=64MB"]
+    ports: ["5432:5432"]
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./datasets/data:/data/tpch:ro
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    shm_size: 1g
+    cpus: 2
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U postgres -d tpch -c 'select 1 from sf1.region limit 1' >/dev/null 2>&1 || psql -U postgres -d tpch -c 'select 1' >/dev/null 2>&1"]
+      interval: 10s
+      retries: 120
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TPCH_SCALES: ${TPCH_DB_SCALES:-sf0_1 sf1}
+    command: ["--innodb-buffer-pool-size=1G", "--max-connections=500"]
+    ports: ["3306:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./datasets/data:/data/tpch:ro
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    cpus: 2
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -proot --silent"]
+      interval: 10s
+      retries: 120
+
+  duckdb-service:
+    image: duckdb-query-service:0.1.0
+    build:
+      context: ./poc/duckdb-query-service
+      dockerfile: ${APP_DOCKERFILE:-Dockerfile}
+    <<: *engine-limits
+    depends_on:
+      minio-init: { condition: service_completed_successfully }
+      postgres: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    environment:
+      DATA_ROOT: /data/tpch
+      MINIO_ENDPOINT: minio:9000
+      PG_HOST: postgres
+      MYSQL_HOST: mysql
+      DUCKDB_THREADS: ${ENGINE_CPUS:-2}
+      DUCKDB_MEMORY_LIMIT: ${DUCKDB_MEMORY_LIMIT:-4GB}      # native; + JVM heap must fit ENGINE_MEM
+      DUCKDB_MAX_CONCURRENT: ${DUCKDB_MAX_CONCURRENT:-8}
+      JAVA_OPTS: "-Xms512m -Xmx1g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
+      # AWS (private buckets): AWS_S3_ENABLED=true AWS_S3_SCOPE=s3://bucket + AWS_* credentials or instance role
+      AWS_S3_ENABLED: ${AWS_S3_ENABLED:-false}
+      AWS_S3_SCOPE: ${AWS_S3_SCOPE:-s3://your-bucket}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    ports: ["8080:8080"]
+    volumes:
+      - ./datasets/data:/data/tpch:ro
+      - duckdb-spill:/tmp/duckdb-spill   # spill on disk; a tmpfs would be charged to the memory cgroup
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 5s
+      retries: 60
+
+  trino:
+    profiles: ["compare"]
+    image: trinodb/trino:484
+    <<: *engine-limits
+    depends_on:
+      postgres: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+    ports: ["8081:8080"]
+    volumes:
+      - ./docker/trino/catalog:/etc/trino/catalog:ro
+      - ./docker/trino/jvm.config:/etc/trino/jvm.config:ro
+      - ./docker/trino/config.properties:/etc/trino/config.properties:ro
+
+  drill:
+    profiles: ["compare"]
+    image: apache/drill:latest-openjdk-17      # 1.22.0 (2025-06-28), embedded mode
+    <<: *engine-limits
+    stdin_open: true    # drill-embedded runs sqlline and exits without a TTY
+    tty: true
+    environment:
+      DRILL_HEAP: 2G
+      DRILL_MAX_DIRECT_MEMORY: 3G
+    ports: ["8047:8047"]
+    volumes:
+      - ./datasets/data:/data/tpch:ro
+      - ./docker/drill/logback.xml:/opt/drill/conf/logback.xml:ro   # silences per-row DECIMAL WARN flood
+
+volumes:
+  duckdb-spill:
+  minio-data:
+  pg-data:
+  mysql-data:

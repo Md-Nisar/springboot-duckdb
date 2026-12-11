@@ -1,0 +1,8 @@
+datasets/data/
+**/target/
+benchmarks/runs/raw/
+*.duckdb
+*.duckdb.wal
+.idea/
+*.iml
+__pycache__/

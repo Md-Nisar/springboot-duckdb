@@ -1,0 +1,22 @@
+# H1: DuckDB JDBC 2.0.1.0 on Temurin 25 - JEP 472 native access (2026-12-11T12:59:42Z)
+
+$ java -cp duckdb_jdbc.jar J.java   (default)
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.duckdb.DuckDBNative in an unnamed module (file:target/x/BOOT-INF/lib/duckdb_jdbc-2.0.1.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+DuckDB v2.0.1 on Java 25.0.5.1+2-LTS
+$ java --illegal-native-access=deny ...
+Exception in thread "main" java.lang.ExceptionInInitializerError
+	at org.duckdb.DuckDBConnection.newConnection(DuckDBConnection.java:86)
+	at org.duckdb.DuckDBDriver.connect(DuckDBDriver.java:138)
+	at java.sql/java.sql.DriverManager.getConnection(DriverManager.java:613)
+$ java --enable-native-access=ALL-UNNAMED --illegal-native-access=deny ...
+DuckDB v2.0.1 on Java 25.0.5.1+2-LTS
+
+## mvn test (JDK 25, Spring Boot 3.5.16)
+-------------------------------------------------------------------------------
+Test set: com.example.duckdbpoc.EngineTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.61 s -- in com.example.duckdbpoc.EngineTest
