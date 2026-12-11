@@ -95,3 +95,6 @@
 [drill           ] sf1    local          F7_parquet_join_q3             warm=1.6832s cold=3.9891 err=0 10 rows; first=[2456423.0, 406181.0, 794361600000.0, 0.0]
 [drill           ] sf1    local          F8_parquet_highcard_groupby    warm=2.6537s cold=4.5834 err=0 1 rows; first=[90589.0, 80460373.0]
 [drill           ] sf1    local          F9_parquet_sort_window         warm=16.1463s cold=20.0317 err=0 1 rows; first=[6001.0, 102148.0]
+[drill           ] sf10   s3             F1_parquet_q1_fullscan         warm=Nones cold=None err=1 ABORTED: free disk fell below 4 GB (engine spill); engine ki
+[drill           ] sf10   s3             F2_parquet_selective           warm=Nones cold=None err=1 ABORTED: free disk fell below 4 GB (engine spill); engine ki
+== stage 1: Drill (files / S3)
