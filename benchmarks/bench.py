@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import random
+import shutil
 import statistics
 import subprocess
 import threading
@@ -37,6 +38,7 @@ COMPOSE = ["docker", "compose", "-p", PROJECT]
 CONTAINER = {"duckdb": "duckdb-service", "drill": "drill", "trino": "trino"}
 URL = {"duckdb": "http://localhost:8080", "drill": "http://localhost:8047", "trino": "http://localhost:8081"}
 QUERY_TIMEOUT = 900
+MIN_FREE_DISK = int(os.environ.get("MIN_FREE_DISK_GB", "4")) * 1024 ** 3
 
 
 # ----------------------------------------------------------------------------------------------- engines
@@ -136,7 +138,7 @@ def wait_ready(engine, timeout=300):
 
 
 def start_engine(engine):
-    subprocess.run(COMPOSE + ["--profile", "compare", "start", CONTAINER[engine]], capture_output=True, check=True)
+    subprocess.run(COMPOSE + ["--profile", "compare", "up", "-d", CONTAINER[engine]], capture_output=True, check=True)
     t = wait_ready(engine)
     if engine == "drill":
         subprocess.run(["sh", "docker/drill/configure.sh"], capture_output=True, env={**os.environ, "DRILL_URL": URL["drill"]})
@@ -147,7 +149,7 @@ def restart_engine(engine):
     subprocess.run(COMPOSE + ["--profile", "compare", "stop", CONTAINER[engine]], capture_output=True, check=True)
     drop_page_cache()
     t0 = time.time()
-    subprocess.run(COMPOSE + ["--profile", "compare", "start", CONTAINER[engine]], capture_output=True, check=True)
+    subprocess.run(COMPOSE + ["--profile", "compare", "up", "-d", CONTAINER[engine]], capture_output=True, check=True)
     wait_ready(engine)
     ready = time.time() - t0
     if engine == "drill":
@@ -170,6 +172,8 @@ class Sampler:
     """Samples cgroup/procfs counters of the engine container (+ MinIO) every `interval` seconds."""
 
     def __init__(self, service, interval=0.2):
+        self.service = service
+        self.disk_abort = False
         self.cid = container_id(service)
         self.minio = container_id("minio")
         self.interval = interval
@@ -222,6 +226,11 @@ class Sampler:
     def _loop(self):
         while not self._stop.is_set():
             self.samples.append(self.snapshot())
+            if self.service and shutil.disk_usage("/").free < MIN_FREE_DISK:
+                # Spill files are about to exhaust the host disk: kill the engine, the query fails and is recorded.
+                self.disk_abort = True
+                subprocess.run(COMPOSE + ["--profile", "compare", "kill", self.service], capture_output=True)
+                self._stop.set()
             self._stop.wait(self.interval)
 
     def __enter__(self):
@@ -293,6 +302,9 @@ def timed(engine_fn, sql, service):
         except Exception as e:  # noqa: BLE001
             err = str(e)[:300]
         elapsed = time.perf_counter() - t0
+    if s.disk_abort:
+        err = f"ABORTED: free disk fell below {MIN_FREE_DISK // 1024 ** 3} GB (engine spill); engine killed"
+        start_engine(next(e for e, svc in CONTAINER.items() if svc == service))
     return {"latency_s": round(elapsed, 4), "server_ms": server_ms, "error": err,
             "result": fingerprint(rows) if rows is not None else None, **s.summary()}
 
@@ -327,8 +339,17 @@ def mode_single(args):
                     if engine == "duckdb" and args.direct and q.get("direct"):
                         target, dsql = Q.render_rdb_query(q, "direct", sf)
                         workload.append(("rdbms", sf, "direct-" + target, qid, ("direct", target, dsql)))
+        done = set()
+        if args.resume and os.path.exists(args.out):
+            for line in open(args.out):
+                r = json.loads(line)
+                if r.get("mode") == "single":
+                    done.add((r["engine"], r["sf"], r["source"], r["query"]))
         for (uc, sf, src, qid, sql) in workload:
             if args.only and not any(o in qid for o in args.only):
+                continue
+            label0 = src if isinstance(sql, tuple) else engine
+            if (label0, sf, src, qid) in done:
                 continue
             if isinstance(sql, tuple):
                 fn = lambda s, t=sql[1]: run_direct(t, s)  # noqa: E731
@@ -345,8 +366,13 @@ def mode_single(args):
                 cold["restart_to_ready_s"] = round(restart_s, 2)
             else:
                 timed(fn, sql, CONTAINER[engine])  # warm-up, discarded
-            for _ in range(args.reps):
-                runs.append(timed(fn, sql, CONTAINER[engine]))
+            if cold and cold.get("error", "") and cold["error"].startswith("ABORTED"):
+                runs.append(cold)
+            else:
+                for _ in range(args.reps):
+                    runs.append(timed(fn, sql, CONTAINER[engine]))
+                    if runs[-1]["error"] and runs[-1]["error"].startswith("ABORTED"):
+                        break
             ok = [r for r in runs if not r["error"]]
             lat = [r["latency_s"] for r in ok]
             rec = {"ts": now(), "mode": "single", "usecase": uc, "engine": label, "sf": sf, "source": src, "query": qid,
@@ -444,6 +470,7 @@ def main():
     ap.add_argument("--cold", nargs="*", default=[], help="scale factors for which a cold run (restart + drop caches) is measured")
     ap.add_argument("--direct", action="store_true", help="also run direct MySQL/PostgreSQL baselines")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--resume", action="store_true", help="skip (engine, sf, source, query) already in --out")
     ap.add_argument("--users", nargs="+", type=int, default=[1, 5, 10, 25, 50, 100])
     ap.add_argument("--duration", type=int, default=40)
     ap.add_argument("--request-timeout", type=int, default=120, help="per-request timeout in concurrency mode")
