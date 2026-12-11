@@ -110,3 +110,6 @@
 [drill           ] sf10   local          F2_parquet_selective           warm=10.8328s cold=None err=0 1 rows; first=[22091.0, 23596672.0]
 [drill           ] sf10   local          F3_parquet_partition_pruning   warm=1.7694s cold=None err=0 7 rows; first=['REG AIR', 1302678.0, 49810472664.0]
 [drill           ] sf10   local          F4_parquet_multifile           warm=8.6892s cold=None err=0 1 rows; first=[24.0, 59986052.0, 1529738036.0]
+[drill           ] sf10   local          F5_csv_fullscan                warm=39.2711s cold=None err=0 4 rows; first=['A', 'F', 14804077.0, 566065727797.0]
+[drill           ] sf10   local          F7_parquet_join_q3             warm=13.0227s cold=None err=0 10 rows; first=[4791171.0, 440715.0, 793497600000.0, 0.0]
+[drill           ] sf10   local          F8_parquet_highcard_groupby    warm=47.5798s cold=None err=0 1 rows; first=[902443.0, 799730211.0]
