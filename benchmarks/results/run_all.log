@@ -198,3 +198,16 @@ Filesystem      Size  Used Avail Use% Mounted on
 [trino] users=  5 qps= 11.058 p50=0.49 p95=0.801 fail=0.0 cpu=198.9 rss=2542.5MB
 [trino] users= 10 qps= 12.196 p50=0.801 p95=1.522 fail=0.0 cpu=196.1 rss=2602.4MB
 [trino] users= 25 qps=  12.02 p50=2.243 p95=4.058 fail=0.0 cpu=194.4 rss=2402.8MB
+[trino] users= 50 qps= 11.002 p50=4.875 p95=8.684 fail=0.0 cpu=197.1 rss=3524.7MB
+[trino] users=100 qps=  9.465 p50=11.893 p95=21.282 fail=0.0 cpu=196.6 rss=4181.8MB
+== cleanup 2: Trino
+ Container springboot-duckdb-trino-1 Stopping 
+ Container springboot-duckdb-trino-1 Stopped 
+Going to remove springboot-duckdb-trino-1
+ Container springboot-duckdb-trino-1 Removing 
+ Container springboot-duckdb-trino-1 Removed 
+Untagged: trinodb/trino:484
+Deleted: sha256:0d22d9d4333a49dbb3194118d9a14e6726ed90f7eb76afdfe883df90a8b6ece1
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G   27G   43G  39% /
+ALL DONE (MySQL/PostgreSQL kept until the report is generated; remove with: docker compose rm -sf mysql postgres && docker volume rm springboot-duckdb_mysql-data springboot-duckdb_pg-data)
