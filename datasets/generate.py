@@ -16,6 +16,9 @@ Layout under <out>/<sf>/ :
   parquet_part/lineitem/l_year=YYYY/*.parquet  hive-partitioned Parquet
   json/orders.ndjson                       newline-delimited JSON (sf <= 1)
 
+Parquet is written with PARQUET_VERSION v2: Apache Drill 1.22 returns WRONG values for
+INT64 PLAIN-encoded DECIMAL columns (DuckDB's default v1 layout); see docs/05-benchmark-results.md.
+
 Usage: python3 datasets/generate.py --out datasets/data --sf 0.1 1 10
 """
 import argparse
@@ -62,11 +65,11 @@ def generate(out: str, sf: float, threads: int, mem: str) -> None:
 
     for t in TABLES:
         con.execute(f"COPY {t} TO '{base}/csv/{t}.csv' (FORMAT csv, HEADER true)")
-        con.execute(f"COPY {t} TO '{base}/parquet/{t}.parquet' (FORMAT parquet, COMPRESSION zstd)")
+        con.execute(f"COPY {t} TO '{base}/parquet/{t}.parquet' (FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION v2)")
     if sf < 10:
         con.execute(
             f"""COPY (SELECT *, year(l_shipdate) AS l_year FROM lineitem)
-                TO '{base}/parquet_part/lineitem' (FORMAT parquet, COMPRESSION zstd, PARTITION_BY (l_year))"""
+                TO '{base}/parquet_part/lineitem' (FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION v2, PARTITION_BY (l_year))"""
         )
         con.execute(
             f"""COPY (SELECT *, year(l_shipdate) AS l_year FROM lineitem)
@@ -82,11 +85,11 @@ def generate(out: str, sf: float, threads: int, mem: str) -> None:
             os.makedirs(d, exist_ok=True)
             con.execute(
                 f"""COPY (SELECT * FROM lineitem WHERE year(l_shipdate) = {y})
-                    TO '{d}/data_0.parquet' (FORMAT parquet, COMPRESSION zstd)"""
+                    TO '{d}/data_0.parquet' (FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION v2)"""
             )
     con.execute(
         f"""COPY lineitem TO '{base}/parquet_multi/lineitem'
-            (FORMAT parquet, COMPRESSION zstd, FILE_SIZE_BYTES '64MB', PER_THREAD_OUTPUT true)"""
+            (FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION v2, FILE_SIZE_BYTES '64MB', PER_THREAD_OUTPUT true)"""
     )
     if sf <= 1:
         con.execute(f"COPY orders TO '{base}/json/orders.ndjson' (FORMAT json)")

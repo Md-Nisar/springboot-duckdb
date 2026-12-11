@@ -36,7 +36,7 @@ scenarios:
     title: S3 Parquet - multi-file glob
     description: lineitem split into ~64MB files; glob listing + parallel reads across files.
     sql: |
-      SELECT count(DISTINCT filename) AS files, count(*) AS n, sum(l_quantity) AS qty
+      SELECT count(DISTINCT filename) AS file_count, count(*) AS n, sum(l_quantity) AS qty
       FROM read_parquet('${s3}/${sf}/parquet_multi/lineitem/*.parquet', filename = true)
   - id: A5
     group: A-s3
