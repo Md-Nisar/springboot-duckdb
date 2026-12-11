@@ -1,0 +1,33 @@
+{'ts': '2026-12-11T13:15:42+00:00', 'mode': 'startup', 'engine': 'duckdb', 'run': 0, 'start_to_first_query_s': 5.5, 'idle_rss_mb': 341.9}
+{'ts': '2026-12-11T13:15:48+00:00', 'mode': 'startup', 'engine': 'duckdb', 'run': 1, 'start_to_first_query_s': 5.27, 'idle_rss_mb': 340.5}
+{'ts': '2026-12-11T13:15:53+00:00', 'mode': 'startup', 'engine': 'duckdb', 'run': 2, 'start_to_first_query_s': 5.27, 'idle_rss_mb': 348.1}
+{'ts': '2026-12-11T13:16:18+00:00', 'mode': 'startup', 'engine': 'drill', 'run': 0, 'start_to_first_query_s': 6.8, 'idle_rss_mb': 1321.3}
+{'ts': '2026-12-11T13:16:36+00:00', 'mode': 'startup', 'engine': 'drill', 'run': 1, 'start_to_first_query_s': 6.95, 'idle_rss_mb': 1377.3}
+{'ts': '2026-12-11T13:16:53+00:00', 'mode': 'startup', 'engine': 'drill', 'run': 2, 'start_to_first_query_s': 6.74, 'idle_rss_mb': 1243.8}
+{'ts': '2026-12-11T13:17:22+00:00', 'mode': 'startup', 'engine': 'trino', 'run': 0, 'start_to_first_query_s': 9.07, 'idle_rss_mb': 738.3}
+{'ts': '2026-12-11T13:17:31+00:00', 'mode': 'startup', 'engine': 'trino', 'run': 1, 'start_to_first_query_s': 9.13, 'idle_rss_mb': 736.5}
+{'ts': '2026-12-11T13:17:41+00:00', 'mode': 'startup', 'engine': 'trino', 'run': 2, 'start_to_first_query_s': 9.15, 'idle_rss_mb': 745.3}
+[duckdb          ] sf0_1  s3             F1_parquet_q1_fullscan         warm=0.0211s cold=None err=0 4 rows; first=['A', 'F', 3774200.0, 5320753881.0]
+[duckdb          ] sf0_1  s3             F2_parquet_selective           warm=0.0134s cold=None err=0 1 rows; first=[215.0, 222030.0]
+[duckdb          ] sf0_1  s3             F3_parquet_partition_pruning   warm=0.0093s cold=None err=0 7 rows; first=['MAIL', 13284.0, 475722212.0]
+[duckdb          ] sf0_1  s3             F4_parquet_multifile           warm=0.0108s cold=None err=0 1 rows; first=[4.0, 600572.0, 15334802.0]
+[duckdb          ] sf0_1  s3             F5_csv_fullscan                warm=0.1546s cold=None err=0 4 rows; first=['A', 'F', 147790.0, 5320753881.0]
+[duckdb          ] sf0_1  s3             F6_json_aggregation            warm=0.0602s cold=None err=0 5 rows; first=['1-URGENT', 30111.0, 142427.0]
+[duckdb          ] sf0_1  s3             F7_parquet_join_q3             warm=0.0179s cold=None err=0 10 rows; first=[223140.0, 355369.0, '1995-03-14', 0.0]
+[duckdb          ] sf0_1  s3             F8_parquet_highcard_groupby    warm=0.0151s cold=None err=0 1 rows; first=[9053.0, 8047979.0]
+[duckdb          ] sf0_1  s3             F9_parquet_sort_window         warm=0.0539s cold=None err=0 1 rows; first=[600.0, 92496.0]
+[duckdb          ] sf0_1  local          F1_parquet_q1_fullscan         warm=0.0182s cold=None err=0 4 rows; first=['A', 'F', 3774200.0, 5320753881.0]
+[duckdb          ] sf0_1  local          F2_parquet_selective           warm=0.0116s cold=None err=0 1 rows; first=[215.0, 222030.0]
+[duckdb          ] sf0_1  local          F3_parquet_partition_pruning   warm=0.0091s cold=None err=0 7 rows; first=['MAIL', 13284.0, 475722212.0]
+[duckdb          ] sf0_1  local          F4_parquet_multifile           warm=0.0088s cold=None err=0 1 rows; first=[4.0, 600572.0, 15334802.0]
+[duckdb          ] sf0_1  local          F5_csv_fullscan                warm=0.1543s cold=None err=0 4 rows; first=['A', 'F', 147790.0, 5320753881.0]
+[duckdb          ] sf0_1  local          F6_json_aggregation            warm=0.0617s cold=None err=0 5 rows; first=['1-URGENT', 30111.0, 142427.0]
+[duckdb          ] sf0_1  local          F7_parquet_join_q3             warm=0.0188s cold=None err=0 10 rows; first=[223140.0, 355369.0, '1995-03-14', 0.0]
+[duckdb          ] sf0_1  local          F8_parquet_highcard_groupby    warm=0.0152s cold=None err=0 1 rows; first=[9053.0, 8047979.0]
+[duckdb          ] sf0_1  local          F9_parquet_sort_window         warm=0.056s cold=None err=0 1 rows; first=[600.0, 92496.0]
+[duckdb          ] sf1    s3             F1_parquet_q1_fullscan         warm=0.103s cold=0.1259 err=0 4 rows; first=['A', 'F', 37734107.0, 56586554401.0]
+[duckdb          ] sf1    s3             F2_parquet_selective           warm=0.0443s cold=0.0832 err=0 1 rows; first=[2209.0, 2349051.0]
+[duckdb          ] sf1    s3             F3_parquet_partition_pruning   warm=0.0146s cold=0.0418 err=0 7 rows; first=['REG AIR', 131016.0, 5017194806.0]
+[duckdb          ] sf1    s3             F4_parquet_multifile           warm=0.0215s cold=0.0655 err=0 1 rows; first=[4.0, 6001215.0, 153078795.0]
+[duckdb          ] sf1    s3             F5_csv_fullscan                warm=0.9987s cold=1.3633 err=0 4 rows; first=['A', 'F', 1478493.0, 56586554401.0]
+[duckdb          ] sf1    s3             F6_json_aggregation            warm=0.2383s cold=0.6739 err=0 5 rows; first=['1-URGENT', 300343.0, 151223.0]
