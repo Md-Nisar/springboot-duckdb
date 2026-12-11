@@ -197,3 +197,4 @@ Filesystem      Size  Used Avail Use% Mounted on
 [trino] users=  1 qps=  4.439 p50=0.258 p95=0.379 fail=0.0 cpu=135.0 rss=2524.1MB
 [trino] users=  5 qps= 11.058 p50=0.49 p95=0.801 fail=0.0 cpu=198.9 rss=2542.5MB
 [trino] users= 10 qps= 12.196 p50=0.801 p95=1.522 fail=0.0 cpu=196.1 rss=2602.4MB
+[trino] users= 25 qps=  12.02 p50=2.243 p95=4.058 fail=0.0 cpu=194.4 rss=2402.8MB
