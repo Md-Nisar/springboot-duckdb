@@ -116,3 +116,4 @@
 [drill           ] sf10   local          F9_parquet_sort_window         warm=281.571s cold=None err=0 1 rows; first=[59986.0, 104094.0]
 [duckdb] users=  1 qps= 17.952 p50=0.051 p95=0.102 fail=0.0 cpu=191.5 rss=555.3MB
 [duckdb] users=  5 qps= 18.117 p50=0.293 p95=0.518 fail=0.0 cpu=200.2 rss=691.3MB
+[duckdb] users= 10 qps= 18.583 p50=0.521 p95=1.034 fail=0.0 cpu=200.1 rss=728.3MB
