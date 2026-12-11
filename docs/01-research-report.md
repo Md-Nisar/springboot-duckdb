@@ -32,6 +32,8 @@ DuckDB is an **in-process** analytical (OLAP) SQL database engine. It runs as a 
 
 It is **single-node**. There is no distributed query execution. One query cannot use more than one machine's CPU and RAM. This is the most important difference from Trino/Presto and from Drill in distributed mode.
 
+> **Context (confirmed by the team):** the current production Drill and Presto deployments are **single-node**. They do not run in distributed mode. Lacking distribution is therefore not a regression against today's capability. It only removes a future scale-out option that is not used today.
+
 ### 1.2 Release status (important for planning)
 
 | Version | Status | Source |

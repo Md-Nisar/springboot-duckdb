@@ -1,16 +1,29 @@
 # Phase 2: Architecture and Feasibility Assessment
 
-This is the preliminary assessment. It was written before the POC, and `docs/05-benchmark-results.md` confirms or revises it with measurements. Diagrams use Mermaid, which renders on GitHub. The source is also in `docs/diagrams/`.
+This is the preliminary assessment. It was written before the POC, and `docs/05-benchmark-results.md` confirms or revises it with measurements. Diagrams use Mermaid, which renders on GitHub.
 
-## 1. Current state (assumed)
+## 1. Current state (confirmed by the team, 2026-12-11)
+
+**Drill and Presto run as single-node deployments in production. Neither runs in distributed mode.**
+
+This changes the comparison materially:
+
+- DuckDB's main structural limitation, that it has no distributed execution, is **not a regression** against today's production. Drill and Presto are already bounded by one node's CPU and RAM per query.
+- The POC's single-node setup (Drill embedded, Trino coordinator with `node-scheduler.include-coordinator=true`) therefore **mirrors the production topology**. The like-for-like benchmarks are representative of the real choice, not a best case for DuckDB.
+- What Drill and Presto still offer that DuckDB lacks, even on one node:
+  - a separate server process that isolates failures from the application,
+  - Trino's resource groups and queueing,
+  - pushdown of aggregates and joins into MySQL/PostgreSQL.
+
+  The remaining comparison focuses on these.
 
 ```mermaid
 flowchart LR
   subgraph App["Spring Boot 3.5 / Java 25 application"]
     SVC[Business services]
   end
-  SVC -- REST/JDBC --> DRILL[Apache Drill]
-  SVC -- JDBC --> TRINO[Presto / Trino cluster]
+  SVC -- REST/JDBC --> DRILL[Apache Drill<br/>single node]
+  SVC -- JDBC --> TRINO[Presto<br/>single node]
   DRILL --> S3[(AWS S3: CSV/Parquet/JSON)]
   DRILL --> NAS[(On-prem files / NFS)]
   TRINO --> MY[(MySQL)]
@@ -86,7 +99,7 @@ Scale: ++ best, + good, 0 neutral, − weak, −− poor. The ratings are qualit
 | Criterion | A: Embedded in app | B1: Separate query service | B2: Quack server | C: Multi-instance | D: Hybrid |
 |---|---|---|---|---|---|
 | Single-query performance | ++ (no network hop) | + (one REST hop, JSON serialisation) | + | + | + |
-| Scalability | −− (scales only with the app) | + (scale the service independently) | 0 (single server process) | ++ (horizontal) | ++ |
+| Scalability (vs today's single-node Drill/Presto) | −− (scales only with the app) | + (scale the service independently) | 0 (single server process) | ++ (horizontal) | ++ |
 | Concurrent queries | − (competes with app threads for CPU) | + (dedicated CPU, admission control) | 0 (no WLM) | ++ (spread across replicas) | ++ |
 | CPU/memory isolation | −− (native OOM kills the business app) | ++ | + | ++ | ++ |
 | Storage | Temp spill on app node | Temp spill (ephemeral NVMe) | same | same per replica | same |
