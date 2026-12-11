@@ -161,3 +161,5 @@ Filesystem      Size  Used Avail Use% Mounted on
 [duckdb          ] sf1    rdbms          R3_pg_q1_fullscan              warm=1.9805s cold=2.1957 err=0 4 rows; first=['A', 'F', 37734107.0, 56586554401.0]
 [direct-postgres ] sf1    direct-postgres R3_pg_q1_fullscan              warm=3.8377s cold=4.1675 err=0 4 rows; first=['A', 'F', 37734107.0, 56586554401.0]
 [duckdb          ] sf1    rdbms          R4_my_q1_fullscan              warm=6.9195s cold=7.1383 err=0 4 rows; first=['A', 'F', 37734107.0, 56586554401.0]
+[direct-mysql    ] sf1    direct-mysql   R4_my_q1_fullscan              warm=7.1504s cold=7.1418 err=0 4 rows; first=['A', 'F', 37734107.0, 56586554401.0]
+[duckdb          ] sf1    rdbms          R5_pg_point_lookup             warm=0.0113s cold=0.036 err=0 1 rows; first=[4000001.0, 16327.0, 'F', 312088.0]
