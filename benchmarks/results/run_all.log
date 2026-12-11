@@ -98,3 +98,15 @@
 [drill           ] sf10   s3             F1_parquet_q1_fullscan         warm=Nones cold=None err=1 ABORTED: free disk fell below 4 GB (engine spill); engine ki
 [drill           ] sf10   s3             F2_parquet_selective           warm=Nones cold=None err=1 ABORTED: free disk fell below 4 GB (engine spill); engine ki
 == stage 1: Drill (files / S3)
+[drill           ] sf10   s3             F1_parquet_q1_fullscan         warm=72.9434s cold=None err=0 4 rows; first=['A', 'F', 377518399.0, 566065727797.0]
+[drill           ] sf10   s3             F2_parquet_selective           warm=13.704s cold=None err=0 1 rows; first=[22091.0, 23596672.0]
+[drill           ] sf10   s3             F3_parquet_partition_pruning   warm=2.1071s cold=None err=0 7 rows; first=['REG AIR', 1302678.0, 49810472664.0]
+[drill           ] sf10   s3             F4_parquet_multifile           warm=10.4494s cold=None err=0 1 rows; first=[24.0, 59986052.0, 1529738036.0]
+[drill           ] sf10   s3             F5_csv_fullscan                warm=40.2987s cold=None err=0 4 rows; first=['A', 'F', 14804077.0, 566065727797.0]
+[drill           ] sf10   s3             F7_parquet_join_q3             warm=16.5118s cold=None err=0 10 rows; first=[4791171.0, 440715.0, 793497600000.0, 0.0]
+[drill           ] sf10   s3             F8_parquet_highcard_groupby    warm=50.369s cold=None err=0 1 rows; first=[902443.0, 799730211.0]
+[drill           ] sf10   s3             F9_parquet_sort_window         warm=288.4108s cold=None err=0 1 rows; first=[59986.0, 104094.0]
+[drill           ] sf10   local          F1_parquet_q1_fullscan         warm=67.5133s cold=None err=0 4 rows; first=['A', 'F', 377518399.0, 566065727797.0]
+[drill           ] sf10   local          F2_parquet_selective           warm=10.8328s cold=None err=0 1 rows; first=[22091.0, 23596672.0]
+[drill           ] sf10   local          F3_parquet_partition_pruning   warm=1.7694s cold=None err=0 7 rows; first=['REG AIR', 1302678.0, 49810472664.0]
+[drill           ] sf10   local          F4_parquet_multifile           warm=8.6892s cold=None err=0 1 rows; first=[24.0, 59986052.0, 1529738036.0]
