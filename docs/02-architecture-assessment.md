@@ -145,3 +145,5 @@ Scale: ++ best, + good, 0 neutral, − weak, −− poor. The ratings are qualit
 The recommendation is **Option D: DuckDB query service, scaled horizontally, with a reduced Trino role**.
 
 - The final ADR (`docs/adr/ADR-001-duckdb-query-engine.md`) records the decision, updated with POC evidence.
+
+> **Update after the POC (2026-12-11):** with production Trino confirmed single-node, and DuckDB measured faster than it on 7 of 9 queries with 1.6–2.1× the throughput, ADR-001 keeps Trino only as a fallback during a shadow-traffic period, not as a permanent reduced role. See [05](05-benchmark-results.md) and [ADR-001](adr/ADR-001-duckdb-query-engine.md).

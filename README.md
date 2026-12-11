@@ -2,6 +2,15 @@
 
 This repository evaluates whether **DuckDB** can replace **Apache Drill** for S3 and file queries, and **Presto/Trino** for MySQL and PostgreSQL federation, in a **Java 25 + Spring Boot 3.5** application. The evaluation is backed by research, an architecture assessment, a working POC and measured benchmarks.
 
+## Outcome (summary)
+
+| Use case | Decision | Key evidence (equal 2 vCPU / 6 GB per engine, single node) |
+|---|---|---|
+| Replace Apache Drill (S3/local files) | **GO** | 3.3–146× faster, ~30× throughput, 0 failures at 100 users; Drill returns wrong DECIMAL results |
+| Replace single-node Presto/Trino (MySQL/PostgreSQL) | **CONDITIONAL GO** (shadow-traffic gate) | Faster on 7/9 queries, equal on 2; 1.6–2.1× throughput with ~1/6 memory |
+
+Details: [05 benchmark results](docs/05-benchmark-results.md), [07 decision](docs/07-production-readiness-and-decision.md).
+
 ## Deliverables
 
 | # | Deliverable | Location |
