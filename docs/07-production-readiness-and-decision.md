@@ -121,3 +121,5 @@ flowchart LR
 | 13 | Limitations and risks | §3 |
 | 14 | Migration strategy | §4 |
 | 15 | Go/No-Go | §1 |
+| — | Implementation guide | [08-implementation-guide.md](08-implementation-guide.md) |
+| — | Readable benchmark report | [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md) |

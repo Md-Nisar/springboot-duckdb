@@ -9,7 +9,7 @@ This repository evaluates whether **DuckDB** can replace **Apache Drill** for S3
 | Replace Apache Drill (S3/local files) | **GO** | 3.3–146× faster, ~30× throughput, 0 failures at 100 users; Drill returns wrong DECIMAL results |
 | Replace single-node Presto/Trino (MySQL/PostgreSQL) | **CONDITIONAL GO** (shadow-traffic gate) | Faster on 7/9 queries, equal on 2; 1.6–2.1× throughput with ~1/6 memory |
 
-Details: [05 benchmark results](docs/05-benchmark-results.md), [07 decision](docs/07-production-readiness-and-decision.md).
+Details: [benchmark report](docs/BENCHMARK-REPORT.md), [07 decision](docs/07-production-readiness-and-decision.md). **To implement it, start with the [implementation guide](docs/08-implementation-guide.md).**
 
 ## Deliverables
 
@@ -27,6 +27,8 @@ Details: [05 benchmark results](docs/05-benchmark-results.md), [07 decision](doc
 | 10 | Benchmark results and charts | [docs/05-benchmark-results.md](docs/05-benchmark-results.md), raw data in [benchmarks/results](benchmarks/results) |
 | 11 | CPU/RAM sizing | [docs/06-sizing.md](docs/06-sizing.md) |
 | 12–15 | Production readiness, limitations and risks, migration strategy, Go/No-Go | [docs/07-production-readiness-and-decision.md](docs/07-production-readiness-and-decision.md) |
+| — | **Implementation guide** (step by step: service, config, deployment, app integration, SQL translation, rollout, operations) | [docs/08-implementation-guide.md](docs/08-implementation-guide.md) |
+| — | **Benchmark report, readable version** (data, hardware, results, charts) | [docs/BENCHMARK-REPORT.md](docs/BENCHMARK-REPORT.md) |
 
 ## Quick start (developer machine)
 
