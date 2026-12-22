@@ -13,7 +13,7 @@ This changes the comparison materially:
 - What Drill and Presto still offer that DuckDB lacks, even on one node:
   - a separate server process that isolates failures from the application,
   - Trino's resource groups and queueing,
-  - pushdown of aggregates and joins into MySQL/PostgreSQL.
+  - cost-based pushdown of aggregates and joins into MySQL/PostgreSQL. (Phase 2 correction: DuckDB 2.0 sends single-database queries whole to the source by default; only cross-source queries are limited to filter/projection pushdown.)
 
   The remaining comparison focuses on these.
 
@@ -123,7 +123,7 @@ Scale: ++ best, + good, 0 neutral, − weak, −− poor. The ratings are qualit
 | **UC1: Query S3/local CSV, Parquet, JSON without a metastore** | Yes (globs, hive partitions, `filename`) | Yes | No for raw files: needs HMS or Glue (or Iceberg/Delta catalogs) |
 | UC1: Parquet pruning | Projection, row-group stats, Bloom filters, hive partitions | Projection, row-group filter pushdown | Same as DuckDB, via the metastore's partitions |
 | UC1: Scale ceiling | One node per query | Multi-node with drillbits | Multi-node |
-| **UC2: MySQL/PG federation** | ATTACH; filter and projection pushdown; parallel ctid scans on PG; pass-through `*_query()` | Filter and projection pushdown | Filter, projection, aggregate, join, TopN pushdown; cost-based |
+| **UC2: MySQL/PG federation** | ATTACH; whole-query pushdown for single-database queries (2.0 default), filter and projection pushdown for cross-source; parallel ctid scans on PG; pass-through `*_query()` | Filter and projection pushdown | Filter, projection, aggregate, join, TopN pushdown; cost-based |
 | UC2: Cross-source joins (RDBMS × S3) | Yes, in-process | Yes | Yes (S3 needs a metastore) |
 | Workload management | None (the application must provide it) | Basic queues | Resource groups, spill, fault-tolerant execution |
 | Java integration | In-process JDBC (no server) | REST/JDBC to a server | JDBC to a server |

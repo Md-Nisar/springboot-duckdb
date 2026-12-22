@@ -29,6 +29,7 @@ Details: [benchmark report](docs/BENCHMARK-REPORT.md), [07 decision](docs/07-pro
 | 12–15 | Production readiness, limitations and risks, migration strategy, Go/No-Go | [docs/07-production-readiness-and-decision.md](docs/07-production-readiness-and-decision.md) |
 | — | **Implementation guide** (step by step: service, config, deployment, app integration, SQL translation, rollout, operations) | [docs/08-implementation-guide.md](docs/08-implementation-guide.md) |
 | — | **Benchmark report, readable version** (data, hardware, results, charts) | [docs/BENCHMARK-REPORT.md](docs/BENCHMARK-REPORT.md) |
+| — | **Phase 2: DuckDB 2.0 capabilities, production adopters and their patterns, lessons, design adjustments** | [docs/09-duckdb-capabilities-and-adoption.md](docs/09-duckdb-capabilities-and-adoption.md) |
 
 ## Quick start (developer machine)
 

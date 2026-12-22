@@ -61,7 +61,7 @@ UC2 is conditional for two reasons. No verified public reference exists for Duck
 |---|---|---|---|---|
 | 1 | A single query needs more than one node (very large joins/sorts at SF100+) | Medium | High | Memory-optimised nodes with NVMe spill; pre-aggregation; keep Trino for that query class if the gate fails. Not measured above SF10 |
 | 2 | Native crash (segfault) or OOM kill takes a replica down | Low–medium (Atlan reported early segfaults) | Medium (in-flight queries fail; other replicas serve) | Separate service, replicas, client retry for idempotent reads, memory budget rules ([06](06-sizing.md)) |
-| 3 | No aggregate/join pushdown moves large tables over the network | Medium | Medium | Pass-through functions, read replicas, materialisation |
+| 3 | Cross-source joins move filtered rows over the network; single-database queries are pushed whole to the source (2.0 default), which moves the load onto that database | Medium | Medium | Read replicas; choose `*_enable_remote_pushdown` per source from measurements; pass-through functions; materialisation |
 | 4 | No built-in WLM: a heavy user starves others | Medium | Medium | Admission control (done); per-tenant pools; per-query timeouts |
 | 5 | Ad-hoc SQL abuses file, HTTP or extension features | Low with the sandbox | High | Guard + sandbox (done) + authN/Z + templates (R1–R4) |
 | 6 | SQL dialect differences break migrated Drill/Trino queries | High | Low–medium | Query inventory, automated translation checks, result diffing in shadow mode |
@@ -123,3 +123,4 @@ flowchart LR
 | 15 | Go/No-Go | §1 |
 | — | Implementation guide | [08-implementation-guide.md](08-implementation-guide.md) |
 | — | Readable benchmark report | [BENCHMARK-REPORT.md](BENCHMARK-REPORT.md) |
+| — | Phase 2: capabilities and industry adoption | [09-duckdb-capabilities-and-adoption.md](09-duckdb-capabilities-and-adoption.md) |

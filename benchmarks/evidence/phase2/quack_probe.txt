@@ -1,0 +1,4 @@
+8 clients x 25 INSERTs each, elapsed 0.87 s
+rows after: 1000200 (expected 1000200)
+per-client sum(i) over 1M rows, ms: [9.7, 15.4, 15.8, 15.9, 16.3, 17.1, 17.2, 17.3]
+wrong token -> Invalid Input Error: Authentication failed

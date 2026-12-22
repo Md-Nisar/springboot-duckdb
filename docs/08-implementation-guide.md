@@ -346,9 +346,9 @@ Put translated SQL beside the original for each query class, e.g. in a `queries/
 | `date_diff('day', a, b)` | `date_diff('day', a, b)` (same) |
 | `date_format(ts, '%Y-%m-%d %H:%i')` (MySQL patterns) | `strftime(ts, '%Y-%m-%d %H:%M')`. **Careful: minutes are `%i` in Trino and `%M` in DuckDB** |
 | `CROSS JOIN UNNEST(arr) AS t(x)` | Same syntax works, or `SELECT unnest(arr)` |
-| Large aggregation that Trino pushed down into PostgreSQL/MySQL | Wrap it: `SELECT * FROM postgres_query('pg', 'SELECT region, sum(amount) FROM sales GROUP BY 1')` (or `mysql_query('my', …)`). It runs inside the source, so only the result travels |
+| Large aggregation that Trino pushed down into PostgreSQL/MySQL | Usually nothing: DuckDB 2.0 sends a query whose tables all come from one database to that database whole (`pg_enable_remote_pushdown` / `mysql_enable_remote_pushdown`, default `true`). For a cross-source query, or to pin the behaviour, wrap the part that must run in the source: `SELECT * FROM postgres_query('pg', 'SELECT region, sum(amount) FROM sales GROUP BY 1')` (or `mysql_query('my', …)`) |
 
-**Check what reaches the database:** `POST /api/v1/query/explain` shows the filters pushed into PostgreSQL and MySQL. If a filter on a large table is not pushed down, rewrite the predicate (e.g. avoid functions on the column) or use pass-through.
+**Check what reaches the database:** `POST /api/v1/query/explain` shows either a `Postgres Query` / `MYSQL_QUERY` node (the whole query runs in the source) or `Postgres Scan` / `Mysql Scan` nodes with the pushed filters. Whole-query pushdown is not always faster: MySQL's executor was slower than DuckDB on a join in the phase 2 probe, so measure, and turn `mysql_enable_remote_pushdown` off for that source if needed (it applies to databases attached after the change, so put it in bootstrap SQL before `ATTACH`). If a filter on a large table is not pushed down, rewrite the predicate (e.g. avoid functions on the column) or use pass-through.
 
 ## 6. Roll out: Drill first, then Trino
 

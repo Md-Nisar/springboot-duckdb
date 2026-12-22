@@ -16,7 +16,7 @@ The comparison is for **our deployment model**: Drill and Presto/Trino each run 
 | **UC2 RDBMS: per-query speed** | Faster than Trino on 7/9 queries, within 6% on 2 [POC] | Not evaluated (not used for UC2 today) | Baseline [POC] |
 | **UC2 throughput at 1–100 users** | ~20 QPS, limited by the source DBs; 0.8 vCPU used [POC] | – | 4.4–12.2 QPS, CPU-bound, 0 failures [POC] |
 | **Idle memory / startup** | 342 MB / 5.3 s (with Spring Boot) [POC] | 1.3 GB / 6.8 s [POC] | 0.74 GB / 9.1 s [POC] |
-| **Pushdown into MySQL/PG** | Filters and projections; explicit pass-through (`postgres_query`, `mysql_query`) for anything else [DOC][POC] | Filters and projections [DOC] | Filters, projections, aggregates, joins, TopN [DOC] |
+| **Pushdown into MySQL/PG** | Single-database queries: the whole query (joins, aggregates, TopN) is sent to the source by default in 2.0. Cross-source: filters and projections. Explicit pass-through (`postgres_query`, `mysql_query`) also available [DOC][POC, phase 2 probe] | Filters and projections [DOC] | Filters, projections, aggregates, joins, TopN [DOC] |
 | **Workload management** | None built in. The POC adds a bounded pool, a queue (429 when full), per-query timeouts and cancel [POC] | Basic queues [DOC] | Resource groups, spill, fault-tolerant execution [DOC] |
 | **Raw S3 files without a metastore** | Yes [DOC][POC] | Yes [DOC][POC] | No: needs Hive Metastore, Glue or a table-format catalog [DOC][POC] |
 | **Scale-out** | More replicas (stateless); no distributed query [DOC] | Distributed drillbits + ZooKeeper (not used by us) | Coordinator + workers (not used by us) |
@@ -51,7 +51,7 @@ The comparison is for **our deployment model**: Drill and Presto/Trino each run 
 
 | Trino advantage | Matters on a single node? |
 |---|---|
-| Aggregate, join and TopN pushdown | **Sometimes.** It saves network transfer when a query aggregates a large remote table. In our measurement it did not make Trino faster (R4 full scan: Trino 6.5 s vs DuckDB 6.9 s; both moved the whole table). DuckDB covers this case with explicit pass-through (`postgres_query()`), at the cost of engine-specific SQL. |
+| Aggregate, join and TopN pushdown | **Sometimes.** It saves network transfer when a query aggregates a large remote table. In our measurement it did not make Trino faster (R4 full scan: Trino 6.5 s vs DuckDB 6.9 s; both moved the whole table). DuckDB 2.0 also sends single-database queries whole to the source by default, so this gap is smaller than first assessed; the phase 2 probe shows it is not always faster (MySQL join: 1.66 s pushed vs 1.10 s in DuckDB). |
 | Resource groups and per-user quotas | **Yes, if we have multi-tenant SLAs.** The POC provides global admission control only. Per-tenant pools are a straightforward addition in the service ([06-sizing.md](06-sizing.md)). |
 | Distributed execution | **No.** We do not run Trino distributed. |
 | Fault-tolerant execution (retries with spooling) | **No** on one node: it needs exchange storage and multiple workers. |

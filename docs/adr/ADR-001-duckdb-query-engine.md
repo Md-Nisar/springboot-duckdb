@@ -49,7 +49,7 @@ This refines the preliminary recommendation in [02 §6](../02-architecture-asses
 |---|---|
 | No distributed execution: a single query is bounded by one node | Memory-optimised nodes with local NVMe for spill ([06](../06-sizing.md)); scale out with stateless replicas; route the rare very large queries to pre-aggregated data |
 | No built-in workload management | Bounded query pool, queue with 429 responses, per-query deadlines and cancel (implemented); per-tenant pools if needed |
-| Limited RDBMS pushdown (filters and projections only) | Point federation at read replicas; use `postgres_query()` / `mysql_query()` pass-through for heavy aggregates; materialise hot data to Parquet where possible |
+| Cross-source RDBMS queries push down only filters and projections (single-database queries are sent whole by default in 2.0, which moves load onto the source) | Point federation at read replicas; use `postgres_query()` / `mysql_query()` pass-through for heavy aggregates; materialise hot data to Parquet where possible |
 | Native code in the JVM | Dedicated service; container memory = heap + non-heap + `memory_limit` + headroom; `ExitOnOutOfMemoryError`; at least 2 replicas |
 | Ad-hoc SQL can reach files, HTTP and extensions | SELECT-only guard on the parsed statement, function denylist, `allowed_directories`, `enable_external_access=false`, `lock_configuration=true`, extensions pre-bundled (implemented in the POC) |
 | Spring Boot 3.5 is past OSS end of life (2026-06-30) | Not caused by this decision; the integration is plain JDBC. Plan the Boot 4.x upgrade (or commercial support) on the same roadmap |

@@ -124,8 +124,11 @@ All results matched across DuckDB, Trino and the direct query.
 **Findings:**
 
 - DuckDB was faster than Trino on 7 of 9 comparable queries (1.9×–9×). The remaining two (R4 and R6) were within 6%. This **confirms H3** for single-node Trino.
-- DuckDB is as fast as, or faster than, querying the database directly in most cases. It reads PostgreSQL tables in parallel `ctid` ranges and runs the aggregation in its own vectorised engine, which beats PostgreSQL's executor on R3 (1.98 s vs 3.84 s) and MySQL's on R6 (0.75 s vs 3.06 s).
-- R4 (MySQL full scan) is the case where pushdown would matter. DuckDB's MySQL scanner pulls the whole table over the wire (no aggregate pushdown), and so does Trino. Neither engine is much faster than MySQL itself on it (6.5–6.9 s vs 7.2 s). When an aggregate must run inside the source, `postgres_query()` / `mysql_query()` pass the SQL through unchanged (R10).
+- DuckDB is as fast as, or faster than, querying the database directly in most cases.
+- R4 (MySQL full scan + aggregation) is the one query where no engine beat MySQL itself (6.5–6.9 s vs 7.2 s). When an aggregate must run inside the source regardless of DuckDB's own choice, `postgres_query()` / `mysql_query()` pass the SQL through unchanged (R10).
+
+> **Phase 2 correction (how to read the DuckDB column).** The explanations first given here assumed that DuckDB never sends joins or aggregates to the source. That is wrong for 2.0: when every table in a query comes from one database, DuckDB sends the whole query to that database by default (`pg_enable_remote_pushdown` / `mysql_enable_remote_pushdown` = `true`). The benchmark ran with these defaults, but query plans were not recorded, so we cannot say which path each R-query took. R1 (80 ms) and the explicit pass-through R10 (79 ms) being almost equal is consistent with R1 having been pushed whole. The numbers stand as measured. What is withdrawn is the claim that DuckDB beat the databases' own executors on R3 and R6 *because* it scanned in parallel and aggregated locally. R8 and R9 mix sources, so they did use scans with filter and projection pushdown. The [phase 2 probe](../benchmarks/evidence/phase2/pushdown_probe.txt) records the plan and the time with pushdown on and off for each query shape, and [09 §3](09-duckdb-capabilities-and-adoption.md#3-verified-in-this-repo-phase-2-probes) explains what to do with it.
+
 - Trino's first query after a restart is 1.2–23× slower than DuckDB's, because the first query of a session plans, compiles and fetches metadata.
 
 ### 5.2 Concurrency

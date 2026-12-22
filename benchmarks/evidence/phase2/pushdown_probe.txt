@@ -1,0 +1,16 @@
+duckdb 2.0.1
+
+## Secrets-based ATTACH: does the password show up in introspection?
+duckdb_databases() path for pg/my: [('my', ''), ('pg', '')]
+password visible in: nowhere
+
+## Execution path and best-of-5 latency (ms)
+| query | pg/mysql_enable_remote_pushdown=true (default) | ms | =false | ms |
+|---|---|---|---|---|
+| pg_filtered_agg | whole query sent to source | 56.7 | scan (filters+projection) then DuckDB | 77.7 |
+| pg_fullscan_agg_6M | whole query sent to source | 756.6 | scan (filters+projection) then DuckDB | 1017.3 |
+| pg_join_same_db | whole query sent to source | 338.2 | scan (filters+projection) then DuckDB | 577.0 |
+| pg_topn | whole query sent to source | 127.8 | scan (filters+projection) then DuckDB | 141.9 |
+| pg_point_lookup | scan (filters+projection) then DuckDB | 4.1 | scan (filters+projection) then DuckDB | 3.8 |
+| my_join_same_db | whole query sent to source | 1662.3 | scan (filters+projection) then DuckDB | 1099.7 |
+| cross_pg_x_my | scan (filters+projection) then DuckDB | 181.7 | scan (filters+projection) then DuckDB | 170.4 |

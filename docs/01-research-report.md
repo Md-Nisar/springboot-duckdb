@@ -137,7 +137,7 @@ Source: [mysql extension](https://duckdb.org/docs/2.0/core_extensions/mysql.html
 - **Pushdown:**
   - `mysql_enable_filter_pushdown` defaults to true.
   - Projection pushdown is inherent: only the referenced columns are selected.
-  - **Aggregations, joins, LIMIT/TopN are *not* pushed down** when tables are scanned through ATTACH. They run in DuckDB after transferring the filtered rows. Use `mysql_query()` to push them down explicitly. The POC verifies this with `EXPLAIN` and the MySQL general log.
+  - ~~Aggregations, joins, LIMIT/TopN are not pushed down through ATTACH.~~ **Phase 2 correction:** in DuckDB 2.0 the whole query is sent to the source by default when every table in it comes from that one database (`pg_enable_remote_pushdown` / `mysql_enable_remote_pushdown`, default `true`). Joins, aggregates and TopN then run inside PostgreSQL/MySQL. Queries that mix sources, or that also read files, still use scans with filter and projection pushdown. Verified with `EXPLAIN` in [the phase 2 probe](../benchmarks/evidence/phase2/pushdown_probe.txt); see [09 §3](09-duckdb-capabilities-and-adoption.md#3-verified-in-this-repo-phase-2-probes).
 - **Connection pool:** `mysql_pool_size` (automatic), plus acquire, wait, idle and lifetime settings.
 
 ### 3.3 PostgreSQL (Use Case 2)
@@ -150,7 +150,7 @@ Sources: [postgres extension](https://duckdb.org/docs/2.0/core_extensions/postgr
 - **Scanning:**
   - Binary `COPY` protocol (`pg_use_binary_copy=true`).
   - **Parallel scans split a table by `ctid` page ranges** (`pg_use_ctid_scan=true`, `pg_pages_per_task=1000`). A large table can be pulled with several connections in parallel. This is something neither Trino's nor Presto's PostgreSQL connector does by default [ASSUMPTION based on Trino docs that describe no such split].
-- **Pushdown:** filter pushdown defaults to true (`pg_enable_filter_pushdown`) and projection pushdown is inherent. **Aggregation, join and TopN pushdown are not performed** for ATTACHed scans.
+- **Pushdown:** filter pushdown defaults to true (`pg_enable_filter_pushdown`) and projection pushdown is inherent. ~~Aggregation, join and TopN pushdown are not performed for ATTACHed scans.~~ Corrected: single-database queries are sent whole by default in 2.0 (see the MySQL note above).
 - **Pool:**
   - `pg_pool_max_connections` defaults to `cpu*1.5`, clamped to 4–32.
   - Acquire modes are `force`, `wait` and `try`.
@@ -277,7 +277,7 @@ Sources: [Drill download](https://drill.apache.org/download/), [Trino deployment
    - set `allowed_directories` / `enable_external_access` appropriately,
    - disable extension autoinstall at runtime,
    - set `lock_configuration=true` after bootstrap.
-7. **RDBMS pushdown is limited to filters and projections** through ATTACH. Aggregates and joins move data unless rewritten with pass-through functions.
+7. **Cross-source RDBMS queries push down only filters and projections.** Single-database queries are sent whole to the source by default in 2.0 (phase 2 correction); queries that join two databases, or a database and files, move the filtered rows into DuckDB.
 8. **Quack server mode is new**, and binding to non-localhost is "only meant for testing".
 9. **Version churn:**
    - DuckDB 2.0 is brand new (Oct 2026). 1.4 LTS reached end of support in Nov 2026.
