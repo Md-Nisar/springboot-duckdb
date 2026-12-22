@@ -33,7 +33,8 @@ Research date: 22 Dec 2026, against DuckDB 2.0.1.
    - operating the Postgres wire protocol at scale.
 
    None applies to our scale (we measured up to SF10, about 10 GB). Two of their lessons are directly relevant to our rollout, and are covered in §6: **size the node for the heaviest query class**, and **keep a fallback path**.
-6. **Net effect on our decision: unchanged.** Use case 1 (Drill) is still GO. Use case 2 (Trino) is still CONDITIONAL GO, and slightly stronger now that whole-query pushdown exists. Section 7 lists six design adjustments.
+6. **Independent tests of Athena's DuckDB engine are mixed** (§4.1), and every one that checked found Trino SQL that silently returns different results on DuckDB. We verified those cases and added them to the translation guide. For Phase B they matter more than any speed claim.
+7. **Net effect on our decision: unchanged.** Use case 1 (Drill) is still GO. Use case 2 (Trino) is still CONDITIONAL GO, and slightly stronger now that whole-query pushdown exists. Section 7 lists seven design adjustments.
 
 ---
 
@@ -156,9 +157,27 @@ This is not an exhaustive list. It covers the cases with enough technical detail
 | **GoodData** (BI vendor) | Evaluated MotherDuck as a backend | P7 managed | 700+ test cases; called it production-ready. Issues: no query cancellation; extensions re-downloaded on every start (MotherDuck says some issues are resolved) | [CASE] |
 | **Hugging Face** | `hf://` access to 150 k+ datasets | Integration | — | [DOC] |
 | **Definite** (analytics SaaS) | Moved its whole stack from Snowflake to DuckDB/DuckLake on k8s | P5 / P8 | Says the single-writer model was the biggest engineering challenge | [VENDOR] own blog |
-| **Amazon Athena** | "Athena powered by DuckDB", preview; DuckDB Scales | P7 managed, distributed | AWS: up to 2× faster than engine v3 and up to 50% cheaper for queries over 100 GB. Onehouse TPC-DS: 2.5–2.8× faster than Athena-on-Trino at 100 GB–1 TB, but often did not use the DPUs it was given | [VENDOR] AWS and a competitor |
+| **Amazon Athena** | "Athena powered by DuckDB", preview; DuckDB Scales | P7 managed, distributed | AWS: up to 2× faster than engine v3 and up to 50% cheaper for queries over 100 GB (methodology not published). Independent small-scale tests are mixed; see §4.1 | [VENDOR] AWS; mixed independent tests |
 | **PostHog** | Warehouse product: per-customer DuckDB plus DuckLake, about 2 PB | P5 + P8 | **Moved off** to a Trino-based engine (§6) | [CASE] |
-| Arcesium | Reported move from Athena to Trino to DuckDB, about 50% cost saving | P2 | **Not verified.** The article could not be fetched (HTTP 403); the figures come from a search summary only | unverified |
+| Arcesium (fintech; Portfolio Accounting / PnL engine) | Migrated thousands of SQL queries Athena → Trino → DuckDB over about 18 months, over event data persisted as Parquet in S3 | P2 | "Cut query costs in half"; an engineer's post says queries became 2× faster at 50% of the cost. A second Arcesium post (DuckDB + Iceberg) reports ingestion jobs going from 30 min to under 4 min | [CASE], **partly checked**: the figures match across Arcesium's own post titles, search snippets and an engineer's LinkedIn post, but the articles themselves could not be read from here (Medium returned HTTP 403), so deployment details and method are unknown |
+
+### 4.1 Amazon Athena on DuckDB: what independent tests show
+
+AWS's headline claims (up to 2× faster than Athena engine v3, up to 50% cheaper for queries over 100 GB) come without a published scale factor, per-query breakdown or DPU allocation. The tests we could find:
+
+| Test | Who | Data | Result |
+|---|---|---|---|
+| TPC-DS, 103 queries | Onehouse, **a competitor** (sells Lakegres) | 100 GB and 1 TB, Iceberg | DuckDB engine 2.8× (100 GB) and 2.5× (1 TB) faster than Athena-on-Trino; 3.3× cheaper at 1 TB. DuckDB often used fewer DPUs than requested (85 of 103 queries peaked at 1 DPU instead of 4) |
+| 13 timed queries + 45-statement compatibility test, median of 3 | Independent blogger (dataa.dev) | 3.25 GB Parquet + Iceberg | **Engine v3 won 11 of 13**, by 0.13–0.65 s. 20-way concurrent point lookups: 3.5 s (v3) vs 9.0 s (DuckDB). Of 45 v3 statements, 17 matched, **5 gave a different answer**, 23 failed on DuckDB (all had rewrites) |
+| 9 analytic queries, 3 runs each | Independent GitHub repo (matheushrd) | about 351 MB synthetic star schema | DuckDB faster on 5 of 9; about **80% cheaper** overall (all queries ran on about 1 DPU); v3 cheaper for the point lookup |
+| Aggregation and self-join | Classmethod (Japanese AWS partner), relayed by two blogs | about 930 MiB Parquet | Aggregation about 2.5× faster and about 8× cheaper on DuckDB; self-join through a Glue table on 12 DPU more than 2× slower and about 2.7× the cost |
+| TPC-DS on 316 GB Parquet | Towards Data Science author | 316 GB | Reported in search summaries as about 24% faster, with DuckDB Scales well ahead on the large set. **Not read** (HTTP 403), so not relied on |
+
+**What this means for us:**
+
+- **No independent test confirms AWS's 2× claim at its stated scale.** The independent tests are small (under 4 GB) and disagree: DuckDB tends to win scans and aggregations and lose point lookups and high concurrency. That matches our own Phase 1 pattern, where engine overhead dominates small queries.
+- **The dialect differences matter more than the speed.** Every test that checked found Trino SQL that runs on DuckDB and silently returns a different answer (integer division, `concat` with NULL, `regexp_replace`, `date_trunc` return type, division by zero). We verified each one on DuckDB 2.0.1 and added them to the translation guide ([08 §5.2](08-implementation-guide.md#52-trino--duckdb)). This is the main Phase B risk; the shadow comparator must compare types as well as values.
+- Athena-on-DuckDB itself remains out of scope (preview; no Lake Formation, federated connectors or views; GA planned for 2027).
 
 ---
 
@@ -206,6 +225,7 @@ This is not an exhaustive list. It covers the cases with enough technical detail
    - `SET disabled_filesystems = 'LocalFileSystem'` for S3-only replicas. It must come after loading httpfs, and needs `ca_cert_file` or the CA bundle in `allowed_paths` [DOC].
 5. **Consider `session_init_sql_file` with `session_init_sql_file_sha256`** (JDBC) for the bootstrap script. It makes tampering with the startup SQL detectable.
 6. **Materialise hot datasets with `COPY … (FORMAT parquet, PARTITION_BY …, ORDER_BY …)`.** Sorted files make row-group pruning effective, which replaces Drill CTAS jobs in a P4-style worker.
+7. **Treat silent dialect differences as the main Phase B risk.** Trino SQL that runs on DuckDB but returns a different answer (integer division, `concat` with NULL, `regexp_replace` replacing only the first match, `date_trunc` returning TIMESTAMP, division by zero giving `inf`) must be rewritten in translation and caught in shadow mode by comparing column types as well as values. The list, verified on 2.0.1, is in [08 §5.2](08-implementation-guide.md#52-trino--duckdb).
 
 Not adopted, and why:
 
@@ -258,4 +278,5 @@ Organisations [CASE] / [VENDOR]:
 - [MotherDuck: 15+ companies using DuckDB in production](https://motherduck.com/blog/15-companies-duckdb-in-prod/) (source for Watershed, Hex, Mode, Rill, Evidence, FinQore, GoodData and Okta details)
 - [Onehouse: AWS Athena on DuckDB vs Trino (TPC-DS)](https://www.onehouse.ai/blog/aws-athena-on-duckdb-teardown)
 - [Definite: why we bet the company on the duck stack](https://www.definite.app/blog/duckdb-ducklake-business-case)
-- Arcesium engineering blog (not readable from here; figures unverified): <https://medium.com/arcesium-engineering-blog/query-faster-query-smarter-our-move-to-duckdb-and-what-we-learned-c935128e80bc>
+- Arcesium engineering blog (could not be read from here; figures from search snippets): [Query faster, query smarter: our move to DuckDB](https://medium.com/arcesium-engineering-blog/query-faster-query-smarter-our-move-to-duckdb-and-what-we-learned-c935128e80bc), [Modern data warehousing at scale: Arcesium's migration to DuckDB and Iceberg](https://medium.com/arcesium-engineering-blog/modern-data-warehousing-at-scale-arcesiums-migration-to-duckdb-and-iceberg-d316af0def46)
+- Independent Athena tests: [dataa.dev: same queries, two engines](https://www.dataa.dev/2026/12/01/athena-duckdb-vs-engine-version-3-same-queries-two-engines/), [matheushrd/athenav3-duckdb-tests](https://github.com/matheushrd/athenav3-duckdb-tests), [fact-check of the AWS claims](https://iotdigitaltwinplm.com/fact-check-did-aws-make-duckdb-sql-its-universal-analytics-dialect-athena-2026/), [Beri: Classmethod test and preview limits](https://www.beri.net/article/amazon-athena-duckdb-engine-preview-dpu-hour-pricing-0-35-default-new-workgroups-lake-formation-federated-queries-unsupported-engine-v3-pinning-ga-2027), [Towards Data Science: 316 GB test (not read)](https://towardsdatascience.com/duckdb-scales-vs-athena-v3-on-316-gb-of-tpc-ds-parquet-tested/)

@@ -112,7 +112,7 @@ duckdb:
 ```
 
 - Inject `PG_PASSWORD` and `MYSQL_PASSWORD` from your secret store (Kubernetes Secret from AWS Secrets Manager, Vault, …). Never commit them.
-- **Verify in staging:** `SELECT path FROM duckdb_databases()` must not show a password. Run it as an operator from a local DuckDB connected the same way; the service's guard denies that function to callers anyway.
+- **Verify in staging:** `SELECT path FROM duckdb_databases()` must not show a password. (Phase 2 checked this setup against PostgreSQL 17 and MySQL 8.4: the path is empty and the password appears in no introspection function; see [09 §3.2](09-duckdb-capabilities-and-adoption.md#32-attaching-postgresql-and-mysql-through-secrets-readiness-item-r11).) Run it as an operator from a local DuckDB connected the same way; the service's guard denies that function to callers anyway.
 - **Readiness:** the POC's health check (`DuckDbHealthIndicator`) reports `DEGRADED` when an `attach:` entry fails. Databases attached in `bootstrap-sql` are outside that check, so extend it to run `SELECT 1 FROM pg.information_schema.schemata LIMIT 1` and the same for `my`.
 - Table names become `pg.<schema>.<table>` and `my.<database>.<table>`.
 
@@ -347,6 +347,20 @@ Put translated SQL beside the original for each query class, e.g. in a `queries/
 | `date_format(ts, '%Y-%m-%d %H:%i')` (MySQL patterns) | `strftime(ts, '%Y-%m-%d %H:%M')`. **Careful: minutes are `%i` in Trino and `%M` in DuckDB** |
 | `CROSS JOIN UNNEST(arr) AS t(x)` | Same syntax works, or `SELECT unnest(arr)` |
 | Large aggregation that Trino pushed down into PostgreSQL/MySQL | Usually nothing: DuckDB 2.0 sends a query whose tables all come from one database to that database whole (`pg_enable_remote_pushdown` / `mysql_enable_remote_pushdown`, default `true`). For a cross-source query, or to pin the behaviour, wrap the part that must run in the source: `SELECT * FROM postgres_query('pg', 'SELECT region, sum(amount) FROM sales GROUP BY 1')` (or `mysql_query('my', …)`) |
+
+**Silent differences: same SQL, different answer, no error.** These are the dangerous ones, because they pass a syntax check and the shadow comparator only catches them when the affected column is compared. Values below were checked on DuckDB 2.0.1; the Trino behaviour is Trino's documented semantics, also reported by independent Athena engine v3 vs DuckDB comparisons ([09 §4.1](09-duckdb-capabilities-and-adoption.md#41-amazon-athena-on-duckdb-what-independent-tests-show)).
+
+| Expression | Trino | DuckDB 2.0.1 | Write this in DuckDB to keep Trino's result |
+|---|---|---|---|
+| `7 / 2` (integers) | `3` (integer division) | `3.5` | `7 // 2` |
+| `1 / 0`, `try(1 / 0)` | error / `NULL` | `inf` (no error, not NULL) | `CASE WHEN b = 0 THEN NULL ELSE a / b END` |
+| `concat('a', NULL, 'b')` | `NULL` | `'ab'` (NULLs skipped) | `'a' \|\| NULL \|\| 'b'` (returns `NULL`) |
+| `regexp_replace('a1b2', '[0-9]', 'X')` | `'aXbX'` (all matches) | `'aXb2'` (first match only) | `regexp_replace(s, p, r, 'g')` |
+| `date_trunc('month', <date>)` | `DATE` | `TIMESTAMP` | `CAST(date_trunc('month', d) AS DATE)` |
+| `<date> + INTERVAL '1' MONTH` | `DATE` | `TIMESTAMP` | `CAST(d + INTERVAL 1 MONTH AS DATE)` |
+| `x -> x + 1` lambdas | supported | disabled by default in 2.0 (error, not silent) | `lambda x: x + 1` |
+
+Add each of these as a rule in your SQL translation step and as a test case in the shadow comparator (compare types as well as values).
 
 **Check what reaches the database:** `POST /api/v1/query/explain` shows either a `Postgres Query` / `MYSQL_QUERY` node (the whole query runs in the source) or `Postgres Scan` / `Mysql Scan` nodes with the pushed filters. Whole-query pushdown is not always faster: MySQL's executor was slower than DuckDB on a join in the phase 2 probe, so measure, and turn `mysql_enable_remote_pushdown` off for that source if needed (it applies to databases attached after the change, so put it in bootstrap SQL before `ATTACH`). If a filter on a large table is not pushed down, rewrite the predicate (e.g. avoid functions on the column) or use pass-through.
 
