@@ -1,0 +1,14 @@
+{
+  "name": "local",
+  "config": {
+    "type": "file",
+    "connection": "file:///",
+    "workspaces": { "tpch": { "location": "/data/tpch", "writable": false, "defaultInputFormat": null } },
+    "formats": {
+      "parquet": { "type": "parquet" },
+      "csvh": { "type": "text", "extensions": ["csv"], "extractHeader": true, "fieldDelimiter": "," },
+      "json": { "type": "json", "extensions": ["json", "ndjson"] }
+    },
+    "enabled": true
+  }
+}

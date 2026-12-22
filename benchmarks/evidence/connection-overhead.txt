@@ -1,0 +1,12 @@
+first connection (native library load + instance create): 404.6 ms
+new private in-memory instance (open+close): median=9.782 ms p95=10.556 ms min=9.416 ms (n=200)
+duplicate() on shared instance (open+close): median=0.003 ms p95=0.004 ms min=0.002 ms (n=2000)
+duplicate() + SELECT 1 + close: median=0.216 ms p95=0.316 ms min=0.159 ms (n=2000)
+LOAD httpfs    194.2 ms
+LOAD postgres  80.2 ms
+LOAD mysql     87.8 ms
+ATTACH postgres: 10.8 ms
+ATTACH mysql: 9.5 ms
+DuckDB -> PostgreSQL point lookup (pooled pg connections): median=3.517 ms p95=3.956 ms min=2.960 ms (n=200)
+PostgreSQL JDBC new physical connection (reference): median=3.857 ms p95=6.051 ms min=3.286 ms (n=200)
+MySQL JDBC new physical connection (reference): median=4.961 ms p95=8.806 ms min=3.879 ms (n=200)

@@ -1,0 +1,22 @@
+{
+  "name": "s3",
+  "config": {
+    "type": "file",
+    "connection": "s3a://tpch",
+    "config": {
+      "fs.s3a.endpoint": "http://minio:9000",
+      "fs.s3a.access.key": "minioadmin",
+      "fs.s3a.secret.key": "minioadmin",
+      "fs.s3a.path.style.access": "true",
+      "fs.s3a.connection.ssl.enabled": "false",
+      "fs.s3a.impl.disable.cache": "true"
+    },
+    "workspaces": { "root": { "location": "/", "writable": false, "defaultInputFormat": null } },
+    "formats": {
+      "parquet": { "type": "parquet" },
+      "csvh": { "type": "text", "extensions": ["csv"], "extractHeader": true, "fieldDelimiter": "," },
+      "json": { "type": "json", "extensions": ["json", "ndjson"] }
+    },
+    "enabled": true
+  }
+}
